@@ -1,8 +1,11 @@
-// A small static file server for trying the site locally:
-//   node serve.ts            -> http://localhost:8080
-//   node serve.ts --port 9000
-// It serves only the app/ folder, refuses anything outside it, and adds
-// no behaviour of its own — the site runs the same here as anywhere.
+// A tiny static server for previewing the site on this machine:
+//
+//   node serve.ts              -> http://localhost:8080
+//   node serve.ts --port 9000  -> a different port
+//
+// It serves only the app/ folder, refuses paths that escape it, and adds
+// no behaviour of its own, so what you see locally is what any static
+// host would serve.
 
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -12,11 +15,11 @@ import { fileURLToPath } from 'node:url';
 const appRoot = resolve(fileURLToPath(new URL('./app', import.meta.url)));
 
 const argv = process.argv.slice(2);
-const portAt = argv.indexOf('--port');
-const wanted = portAt === -1 ? 8080 : Number(argv[portAt + 1]);
-const port = Number.isInteger(wanted) && wanted > 0 && wanted < 65536 ? wanted : 8080;
+const portFlag = argv.indexOf('--port');
+const requested = portFlag === -1 ? 8080 : Number(argv[portFlag + 1]);
+const port = Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : 8080;
 
-const TYPES: Record<string, string> = {
+const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -32,18 +35,19 @@ const TYPES: Record<string, string> = {
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
-  let path = normalize(decodeURIComponent(url.pathname));
-  if (path === '/' || path === sep) path = '/index.html';
-  const file = join(appRoot, path);
-  if (!file.startsWith(appRoot + sep) || !existsSync(file) || !statSync(file).isFile()) {
+  let pathname = normalize(decodeURIComponent(url.pathname));
+  if (pathname === '/' || pathname === sep) pathname = '/index.html';
+  const file = join(appRoot, pathname);
+  const inside = file.startsWith(appRoot + sep);
+  if (!inside || !existsSync(file) || !statSync(file).isFile()) {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('not found');
     return;
   }
-  res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream' });
+  res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream' });
   createReadStream(file).pipe(res);
 });
 
 server.listen(port, () => {
-  console.log(`Japan by the Numbers at http://localhost:${port}`);
+  console.log(`Japan by the Numbers is being served at http://localhost:${port}`);
 });
