@@ -45,16 +45,17 @@ export function overviewView() {
 export function populationView() {
   const top = [...PREFECTURES].sort((a, b) => b[1] - a[1]).slice(0, 10)
     .map(([label, value]) => ({ label, value }));
+  const prefTotal = PREFECTURES.reduce((sum, [, pop]) => sum + pop, 0);
   const rows = PREFECTURES.map(([name, pop], i) =>
     `<tr><td>${i + 1}</td><td>${name}</td><td class="num">${pop.toLocaleString('en-US')}</td>` +
-    `<td class="num">${(pop / 123802 * 100).toFixed(1)} %</td></tr>`).join('');
-  return `<p class="lede">123.80 million people, unevenly spread: the capital region alone
-    holds almost as many people as the 30 smallest prefectures combined. Click a column
-    heading to sort the table.</p>` +
+    `<td class="num">${(pop / prefTotal * 100).toFixed(1)} %</td></tr>`).join('');
+  return `<p class="lede">123.80 million people, unevenly spread: the capital region —
+    Tokyo and its three neighbours — alone holds more people than the 30 smallest
+    prefectures combined. Click a column heading to sort the table.</p>` +
     panel('The population pyramid, 2024', pyramidChart(PYRAMID) +
       `<p>The bulge at 50–54 is the second baby boom; the pinch below it is four decades of
        falling births. Women outnumber men from the mid-sixties up, and by more than two to
-       one past ninety. Figures in thousands.</p>`,
+       one past ninety. Figures in thousands, rounded.</p>`,
       'Statistics Bureau population estimate, 1 October 2024') +
     panel('The ten largest prefectures', hbarChart(top, { format: (v) => v.toLocaleString('en-US') + ' k' }),
       'Statistics Bureau population estimates, 1 October 2024') +
